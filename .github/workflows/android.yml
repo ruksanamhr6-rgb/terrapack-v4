@@ -87,7 +87,7 @@ jobs:
               source = path.read_text()
               updated = source
               for old, new in renames.items():
-                  updated = re.sub(r"\\b" + re.escape(old) + r"\\b(?=\\s*\\()", new, updated)
+                  updated = re.sub(r"\b" + re.escape(old) + r"\b(?=\s*\()", new, updated)
               if updated != source:
                   path.write_text(updated)
                   print(f"Renamed conflicting setter methods/calls in {path}")
