@@ -69,6 +69,29 @@ jobs:
             find "$PROJECT_DIR" -maxdepth 4 -type f | head -n 100
             exit 1
           fi
+          # Kotlin properties already generate JVM setters; rename matching explicit methods and calls.
+          python3 - "$PROJECT_DIR" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          root = Path(sys.argv[1])
+          renames = {
+              "setStyle": "updateStyle",
+              "setMode": "updateMode",
+              "setImperial": "updateImperial",
+              "setAutoReroute": "updateAutoReroute",
+              "setRate": "updateRate",
+          }
+          for path in root.rglob("*.kt"):
+              source = path.read_text()
+              updated = source
+              for old, new in renames.items():
+                  updated = re.sub(r"\\b" + re.escape(old) + r"\\b(?=\\s*\\()", new, updated)
+              if updated != source:
+                  path.write_text(updated)
+                  print(f"Renamed conflicting setter methods/calls in {path}")
+          PY
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Android project: $PROJECT_DIR"
 
