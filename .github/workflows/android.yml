@@ -45,6 +45,25 @@ jobs:
             exit 1
           fi
           PROJECT_DIR="$(dirname "$SETTINGS")"
+          MAP_UI="$PROJECT_DIR/app/src/main/java/app/terratrack/MapUi.kt"
+          if [ -f "$MAP_UI" ]; then
+            python3 - "$MAP_UI" <<'PY'
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          broken = "val edge = g.destinationPoint(acc.toDouble().coerceAtLeast(1.0), 0f)"
+          fixed = "val edge = g.destinationPoint(acc.toDouble().coerceAtLeast(1.0), 0.0)"
+          if broken in source:
+              path.write_text(source.replace(broken, fixed, 1))
+              print("Fixed MapUi.kt: destinationPoint bearing must be a Double")
+          elif fixed in source:
+              print("MapUi.kt bearing type is already correct")
+          else:
+              raise SystemExit("Expected destinationPoint call was not found; refusing an unsafe edit")
+          PY
+          fi
           if [ ! -f "$PROJECT_DIR/app/build.gradle" ] && [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ]; then
             echo "::error::Gradle project has no app module build file"
             find "$PROJECT_DIR" -maxdepth 4 -type f | head -n 100
